@@ -47,10 +47,10 @@ NEW_LISTING_LIMIT = _get_int("NEW_LISTING_LIMIT", 20)   # listings pulled per po
 REQUEST_DELAY = _get_float("REQUEST_DELAY", 1.0)        # seconds between Birdeye calls (rate limit)
 
 # --- Qualification thresholds ---
-MAX_AGE_HOURS = _get_float("MAX_AGE_HOURS", 48.0)
-MIN_LIQUIDITY = _get_float("MIN_LIQUIDITY", 5000.0)
-MIN_VOLUME_24H = _get_float("MIN_VOLUME_24H", 10000.0)
-MIN_HOLDERS = _get_int("MIN_HOLDERS", 50)
+MAX_AGE_HOURS = _get_float("MAX_AGE_HOURS", 72.0)
+MIN_LIQUIDITY = _get_float("MIN_LIQUIDITY", 1000.0)
+MIN_VOLUME_24H = _get_float("MIN_VOLUME_24H", 2000.0)
+MIN_HOLDERS = _get_int("MIN_HOLDERS", 20)
 
 # --- Lead scoring weights (0..1, need not sum to 1) ---
 W_LIQUIDITY = _get_float("W_LIQUIDITY", 0.30)

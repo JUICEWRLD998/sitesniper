@@ -13,6 +13,15 @@ from __future__ import annotations
 import argparse
 import asyncio
 import html
+import sys
+
+# Windows consoles default to cp1252, which can't encode the emoji we print. Force UTF-8
+# (replace anything unprintable) so console output never crashes the scan.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 
 import httpx
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -142,14 +151,36 @@ def _lead_from_row(row) -> Lead:
 # --------------------------------------------------------------------------- #
 # Telegram handlers
 # --------------------------------------------------------------------------- #
+def _fmt_interval(seconds: int) -> str:
+    if seconds >= 3600 and seconds % 3600 == 0:
+        h = seconds // 3600
+        return f"{h} hour" + ("s" if h != 1 else "")
+    if seconds >= 60:
+        m = seconds // 60
+        return f"{m} min"
+    return f"{seconds}s"
+
+
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat_id = update.effective_chat.id
     await update.message.reply_text(
-        "👋 Birdeye lead bot is running.\n\n"
-        f"Your chat id: <code>{chat_id}</code> "
-        "(put this in TELEGRAM_CHAT_ID if not already set)\n\n"
-        f"Polling every {config.POLL_INTERVAL}s for websiteless launches with traction.\n"
-        "Commands: /ping (scan now) · /status (counts)",
+        "🎯 <b>SiteSniper</b> is live.\n"
+        "\n"
+        "I hunt freshly launched Solana tokens that have <b>no website yet</b> but are "
+        "already gaining traction — then hand each one to you with a ready-to-send pitch "
+        "so you can land the web-design job.\n"
+        "\n"
+        "<b>What you'll receive</b>\n"
+        "Each qualifying token lands here with its liquidity, 24h volume, holders, age, "
+        "socials, and a drafted outreach message. Then just tap:\n"
+        "• ✅ <b>Contacted</b> — you've reached out\n"
+        "• ❌ <b>Skip</b> — not worth it\n"
+        "• 🔁 <b>Regenerate pitch</b> — draft a fresh message\n"
+        "\n"
+        "<b>Commands</b>\n"
+        "/ping — scan right now\n"
+        "/status — see lead counts by status\n"
+        "\n"
+        f"⏱ Auto-scanning every <b>{_fmt_interval(config.POLL_INTERVAL)}</b>.",
         parse_mode=ParseMode.HTML,
     )
 
@@ -278,12 +309,15 @@ def run_bot() -> None:
     app.add_handler(CommandHandler("ping", cmd_ping))
     app.add_handler(CallbackQueryHandler(on_button))
     app.job_queue.run_repeating(poll_job, interval=config.POLL_INTERVAL, first=5)
-    print(f"Bot started. Polling every {config.POLL_INTERVAL}s. Ctrl+C to stop.")
+    print(
+        f"🎯 SiteSniper started. Auto-scanning every {_fmt_interval(config.POLL_INTERVAL)}. "
+        "Ctrl+C to stop."
+    )
     app.run_polling(allowed_updates=Update.ALL_TYPES)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Birdeye websiteless-launch lead bot")
+    parser = argparse.ArgumentParser(description="SiteSniper — websiteless Solana launch lead bot")
     parser.add_argument("--whoami", action="store_true", help="print Telegram chat id(s)")
     parser.add_argument("--test", action="store_true", help="scan once, push + print leads")
     args = parser.parse_args()
